@@ -1,0 +1,105 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{parskip}
+
+% Geometry settings for 2 pages max
+\geometry{top=1in, bottom=1in, left=1in, right=1in}
+
+% Royal Blue Color Definition
+\definecolor{royalblue}{RGB}{65, 105, 225}
+
+% Heading Formatting
+\titleformat{\section}
+{\color{royalblue}\normalfont\Large\bfseries}
+{\thesection}{1em}{}
+
+\titleformat{\subsection}
+{\color{royalblue}\normalfont\large\bfseries}
+{\thesubsection}{1em}{}
+
+\title{\color{royalblue}\textbf{Proof of Concept Document}}
+\author{Senior Architect: Peddinti Sri Ram Bharadwaj}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Use Case: Dynamic Educational Question Bank}
+
+The objective of this Proof of Concept (PoC) is to demonstrate a highly extensible \textbf{Dynamic Question Bank System}. In modern educational technology platforms, the variety of assessment types is constantly evolving—from simple Multiple Choice Questions (MCQs) to complex interactive challenges like coding problems, mathematical formula derivations, or visual pattern recognition (e.g., ASCII Art challenges).
+
+\textbf{Justification for the Use Case:}
+Traditional monolithic applications require a full system recompilation and redeployment to introduce new question types. This leads to downtime and rigid release cycles. Our use case demands a system where:
+\begin{itemize}
+    \item New question types can be developed by third-party developers independently.
+    \item These new types can be "dropped in" to the running system without a restart (hot-swapping).
+    \item The core system remains lightweight and agnostic to the specific logic of rendering or grading a question.
+\end{itemize}
+
+\section{Architecture Style: Microkernel (Plugin) Architecture}
+
+To satisfy the requirements of dynamic extensibility and isolation, we have adopted the \textbf{Microkernel Architecture}, also known as the \textbf{Plugin Architecture}.
+
+\subsection{Justification for this Architecture Style}
+\begin{enumerate}
+    \item \textbf{High Extensibility:} The Microkernel pattern allows the application to be extended indefinitely without modifying the core source code. The \texttt{CoreApp} serves as the minimal "kernel" that manages the lifecycle of extensions.
+    \item \textbf{Runtime Dynamic Loading:} By utilizing Java's \texttt{URLClassLoader}, we can load compiled \texttt{.jar} files from a specific directory at runtime. This directly addresses the requirement to add features without downtime.
+    \item \textbf{Separation of Concerns (SoC):} The Core System handles the generic workflow (User Interface, I/O, Plugin Management), while the Plugins encapsulate the specific business logic (Rendering HTML/Text, Grading Algorithms). This ensures that a bug in the \texttt{AsciiArtPlugin} does not affect the stability of the Core or other plugins.
+    \item \textbf{Open/Closed Principle:} The system is open for extension (new plugins) but closed for modification (core logic remains untouched).
+\end{enumerate}
+
+\section{System Design}
+
+The solution design consists of three main components:
+
+\begin{itemize}
+    \item \textbf{The Host (Core System):} The \texttt{CoreApp} and \texttt{PluginManager}. It defines the protocol for interaction and manages the discovery of plugins. It scans the \texttt{dist/plugins} directory and registers any valid implementations found.
+    \item \textbf{The Extension Interface (Contract):} Defined by \texttt{IQuestionPlugin}. This interface enforces a strict contract that all plugins must adhere to:
+    \begin{itemize}
+        \item \texttt{getQuestionType()}: Returns the unique identifier of the question type.
+        \item \texttt{renderQuestion(Map<String, Object> data)}: Handles the display logic.
+        \item \texttt{autoGrade(Map<String, Object> data, String answer)}: Encapsulates the grading logic.
+    \end{itemize}
+    \item \textbf{Concrete Extensions (Plugins):} Specialized implementations such as \texttt{McqPlugin}, \texttt{MathPlugin}, and \texttt{AsciiArtPlugin}. These are compiled separately and packaged as JARs.
+\end{itemize}
+
+\section{Technical Flow of Execution}
+
+The following screenshots demonstrate the technical flow of the architecture in action.
+
+\subsection{1. Plugin Discovery and Loading}
+The Core System scans the designated directory and dynamically loads the available plugins.
+\begin{figure}[H]
+    \centering
+    % PLACEHOLDER: Screenshot showing the terminal output "Scanning for plugins..." and listing loaded plugins.
+    \fbox{\begin{minipage}{0.9\textwidth}
+        \centering
+        \vspace{2cm}
+        \textit{[Screenshot Placeholder: Terminal output showing "Scanning for plugins in dist/plugins..." and "Total plugins loaded: 3"]}
+        \vspace{2cm}
+    \end{minipage}}
+    \caption{Core System dynamically loading plugins at startup.}
+\end{figure}
+
+\subsection{2. Runtime Interaction and Execution}
+The user selects a dynamically loaded question type (ASCII Art Challenge), and the Core delegates the rendering and grading to the specific plugin.
+\begin{figure}[H]
+    \centering
+    % PLACEHOLDER: Screenshot showing the user selecting "ASCII Art Challenge", entering a word, and seeing the rendered ASCII art output.
+    \fbox{\begin{minipage}{0.9\textwidth}
+        \centering
+        \vspace{2cm}
+        \textit{[Screenshot Placeholder: User interaction flow - Selecting Option 3 (ASCII Art), entering "JAVA", and seeing the rendered ASCII output]}
+        \vspace{2cm}
+    \end{minipage}}
+    \caption{Execution of the ASCII Art Plugin logic via the Core System.}
+\end{figure}
+
+\end{document}
